@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ratios</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syncopate:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+:root {
+  --c0: #ffaa44; --c1: #00dda0; --c2: #4499ff; --c3: #ff5f77; --c4: #aaff44;
+  --bg: #060606; --bg2: #0d0d0d; --bg3: #111;
+  --b1: #181818; --b2: #222;
+  --t1: #666; --t2: #3a3a3a; --t3: #bbb;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: var(--bg);
+  color: var(--t1);
+  font-family: 'Share Tech Mono', monospace;
+  font-size: 12px;
+  padding: 22px 26px 48px;
+  min-height: 100vh;
+}
+/* CRT scanlines */
+body::after {
+  content: '';
+  position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+  background: repeating-linear-gradient(0deg, transparent, transparent 1px, rgba(0,0,0,0.10) 1px, rgba(0,0,0,0.10) 2px);
+}
+
+/* ─ header ─────────────────────────── */
+.hdr { display: flex; align-items: baseline; gap: 16px; margin-bottom: 22px; }
+.hdr-title {
+  font-family: 'Syncopate', sans-serif;
+  font-size: 22px; font-weight: 700; letter-spacing: 8px;
+  color: var(--c0); text-shadow: 0 0 28px rgba(255,170,68,.45);
+}
+.hdr-sub { color: var(--t2); font-size: 10px; letter-spacing: 3px; }
+
+/* ─ controls ────────────────────────── */
+.ctrls { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+
+.btn {
+  background: transparent; border: 1px solid var(--b2); color: var(--t1);
+  padding: 5px 12px; cursor: pointer; font-family: 'Share Tech Mono', monospace;
+  font-size: 11px; letter-spacing: 1px; transition: all .1s; outline: none;
+}
+.btn:hover { border-color: #3a3a3a; color: var(--t3); }
+.btn.on { border-color: var(--c0); color: var(--c0); box-shadow: 0 0 10px rgba(255,170,68,.2); }
+.btn.aon { border-color: var(--c4); color: var(--c4); box-shadow: 0 0 10px rgba(170,255,68,.2); }
+
+.vd { width: 1px; height: 18px; background: var(--b2); margin: 0 2px; }
+
+.bpm-w { display: flex; align-items: center; gap: 8px; }
+.bpm-w label { color: var(--t2); font-size: 10px; letter-spacing: 2px; }
+.bpm-n { color: var(--t3); font-size: 14px; min-width: 32px; }
+input[type=range] {
+  -webkit-appearance: none; height: 2px; background: var(--b2);
+  outline: none; cursor: pointer; width: 80px;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 10px; height: 10px;
+  background: var(--t1); border-radius: 50%;
+}
+
+/* ─ scale row ───────────────────────── */
+.scale-row {
+  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
+  padding: 8px 12px; background: var(--bg2); border: 1px solid var(--b1);
+  margin-bottom: 12px;
+}
+.scale-row label { color: var(--t2); font-size: 10px; letter-spacing: 2px; }
+.scale-row select {
+  background: transparent; border: 1px solid var(--b2); color: var(--t3);
+  font-family: 'Share Tech Mono', monospace; font-size: 11px;
+  padding: 3px 6px; cursor: pointer; outline: none;
+}
+.scale-row select option { background: #111; }
+
+/* ─ sequencer ───────────────────────── */
+.seq { margin-bottom: 12px; }
+.srow { display: grid; grid-template-columns: 90px 1fr 110px; gap: 3px; margin-bottom: 3px; align-items: stretch; }
+
+.slabel {
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 4px 8px; background: var(--bg2); border: 1px solid var(--b1);
+}
+.slabel .rn { font-family: 'Syncopate', sans-serif; font-size: 8px; letter-spacing: 2px; margin-bottom: 3px; }
+.slabel .rv { font-size: 13px; font-weight: bold; }
+
+.steps { display: grid; grid-template-columns: repeat(16, 1fr); gap: 2px; }
+
+.step {
+  height: 52px; background: var(--bg2); border: 1px solid var(--b1);
+  cursor: ns-resize; position: relative; overflow: hidden; user-select: none;
+}
+.step.dim { opacity: 0.22; }
+.step.ph {
+  border-color: rgba(255,255,255,.5) !important;
+  box-shadow: inset 0 0 8px rgba(255,255,255,.1);
+  z-index: 2;
+}
+.step-fill { position: absolute; bottom: 0; left: 0; right: 0; height: 0; }
+
+/* row color themes */
+.r0 .slabel .rn, .r0 .slabel .rv { color: var(--c0); }
+.r0 .step-fill { background: var(--c0); box-shadow: 0 0 9px rgba(255,170,68,.55); }
+.r1 .slabel .rn, .r1 .slabel .rv { color: var(--c1); }
+.r1 .step-fill { background: var(--c1); box-shadow: 0 0 9px rgba(0,221,160,.55); }
+.r2 .slabel .rn, .r2 .slabel .rv { color: var(--c2); }
+.r2 .step-fill { background: var(--c2); box-shadow: 0 0 9px rgba(68,153,255,.55); }
+.r3 .slabel .rn, .r3 .slabel .rv { color: var(--c3); }
+.r3 .step-fill { background: var(--c3); box-shadow: 0 0 9px rgba(255,95,119,.55); }
+.r4 .slabel .rn, .r4 .slabel .rv { color: var(--c4); }
+.r4 .step-fill { background: var(--c4); box-shadow: 0 0 9px rgba(170,255,68,.55); }
+
+/* hit flash */
+@keyframes hit { 0%{opacity:.7} 100%{opacity:0} }
+.step-hit { position:absolute; inset:0; background:rgba(255,255,255,.22); animation:hit .28s ease-out forwards; pointer-events:none; }
+
+/* settings sidebar */
+.rsett {
+  display: flex; flex-direction: column; justify-content: center; gap: 4px;
+  padding: 4px 8px; background: var(--bg2); border: 1px solid var(--b1); font-size: 10px;
+}
+.rsett .rc { display: flex; align-items: center; gap: 5px; }
+.rsett label { color: var(--t2); width: 22px; letter-spacing: 1px; flex-shrink: 0; }
+.rsett select {
+  background: transparent; border: 1px solid var(--b2); color: var(--t1);
+  font-family: 'Share Tech Mono', monospace; font-size: 10px; padding: 1px 3px; cursor: pointer; outline: none; flex: 1;
+}
+.rsett select option { background: #111; }
+.rsett input[type=range] { flex: 1; }
+
+/* ─ info panel ──────────────────────── */
+.info { display: grid; grid-template-columns: 1fr 100px 130px; gap: 6px; margin-bottom: 16px; }
+
+.fpanel, .npanel, .hpanel {
+  padding: 12px 14px; background: var(--bg2); border: 1px solid var(--b1);
+}
+.ptitle {
+  font-family: 'Syncopate', sans-serif; font-size: 8px; letter-spacing: 3px;
+  color: var(--t2); margin-bottom: 9px; text-transform: uppercase;
+}
+
+.fline { color: var(--t2); line-height: 1.9; font-size: 11px; }
+.fhi { font-size: 13px; }
+.fres { font-size: 16px; color: var(--t3); }
+
+.nbig {
+  font-family: 'Syncopate', sans-serif; font-size: 30px; font-weight: 700;
+  color: var(--c0); text-shadow: 0 0 20px rgba(255,170,68,.45);
+  line-height: 1.05; margin-bottom: 5px; text-align: center; min-height: 34px;
+  transition: text-shadow .05s;
+}
+.nsub { color: var(--t2); font-size: 10px; text-align: center; line-height: 1.6; }
+
+.hlist { display: flex; flex-direction: column; gap: 3px; }
+.hitem { display: flex; align-items: center; gap: 5px; font-size: 10px; }
+.hbar { height: 7px; background: var(--c0); flex-shrink: 0; }
+.hname { min-width: 30px; }
+
+/* ─ hint ────────────────────────────── */
+.hint { color: var(--t2); font-size: 10px; letter-spacing: 1px; line-height: 2; }
+.hint span { color: var(--t1); }
+
+/* ─ seq 0 label note ring ───────────── */
+.seq-tag {
+  display: inline-block; font-size: 9px; padding: 0 4px;
+  background: var(--bg3); border: 1px solid var(--b2); color: var(--t2); margin-left: 4px;
+}
+</style>
+</head>
+<body>
+
+<div class="hdr">
+  <div class="hdr-title">ratios</div>
+  <div class="hdr-sub">polymodulated parameter sequencer</div>
+</div>
+
+<div class="ctrls">
+  <button class="btn on" id="btnPlay">▶ play</button>
+  <button class="btn" id="btnReset">⟳ reset</button>
+  <div class="vd"></div>
+  <div class="bpm-w">
+    <label>bpm</label>
+    <input type="range" id="slBpm" min="40" max="200" value="100">
+    <span class="bpm-n" id="bpmN">100</span>
+  </div>
+  <div class="vd"></div>
+  <button class="btn" id="btnAudio">⊗ audio off</button>
+</div>
+
+<div class="scale-row">
+  <label>root</label>
+  <select id="selRoot">
+    <option value="0">C</option><option value="1">C#</option>
+    <option value="2">D</option><option value="3">D#</option>
+    <option value="4">E</option><option value="5">F</option>
+    <option value="6">F#</option><option value="7">G</option>
+    <option value="8">G#</option><option value="9">A</option>
+    <option value="10">A#</option><option value="11">B</option>
+  </select>
+  <label>oct</label>
+  <select id="selOct">
+    <option value="3">3</option><option value="4" selected>4</option><option value="5">5</option>
+  </select>
+  <label>mode</label>
+  <select id="selMode">
+    <option value="0">Ionian (major)</option><option value="1">Dorian</option>
+    <option value="2">Phrygian</option><option value="3">Lydian</option>
+    <option value="4">Mixolydian</option><option value="5">Aeolian (minor)</option>
+    <option value="6">Locrian</option>
+  </select>
+  <label>offset</label>
+  <select id="selOff" style="width:52px">
+    <option value="0" selected>0</option>
+    <option value="1">+1</option><option value="2">+2</option>
+    <option value="-1">-1</option><option value="-2">-2</option>
+  </select>
+</div>
+
+<div class="seq" id="seqCont"></div>
+
+<div class="info">
+  <div class="fpanel">
+    <div class="ptitle">modulation formula</div>
+    <div class="fline">
+      nn &nbsp;= poff + (7 − <span class="fhi" id="f1" style="color:var(--c0)">·</span>)
+               + (4 − <span class="fhi" id="f2" style="color:var(--c1)">·</span>)
+               + (4 − <span class="fhi" id="f3" style="color:var(--c2)">·</span>) × 7
+    </div>
+    <div class="fline">
+      &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;= <span class="fhi" id="fnn" style="color:var(--t3)">·</span>
+    </div>
+    <div class="fline" style="margin-top:5px">
+      note &nbsp;= scale[nn] = <span class="fres" id="fnote">—</span>
+    </div>
+    <div class="fline">
+      len &nbsp;&nbsp;= <span class="fhi" id="flen" style="color:var(--c3)">·</span>&thinsp;ticks
+      &emsp;
+      vel &nbsp;= <span class="fhi" id="fvel" style="color:var(--c4)">·</span>
+    </div>
+  </div>
+  <div class="npanel">
+    <div class="ptitle">last note</div>
+    <div class="nbig" id="nbig">—</div>
+    <div class="nsub" id="nsub">waiting</div>
+  </div>
+  <div class="hpanel">
+    <div class="ptitle">history</div>
+    <div class="hlist" id="hist"></div>
+  </div>
+</div>
+
+<div class="hint">
+  <span>seq 0</span> — click to toggle · drag ↕ to set degree ·
+  <span>seqs 1–4</span> — drag ↕ to set value ·
+  <span>space</span> play/pause · <span>r</span> reset
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════
+//  WAKE — polymodulated parameter sequencer visualization
+//
+//  Architecture mirrors wake.lua by tehn:
+//    seq 0  — primary note trigger + scale degree (1–7)
+//    seq 1  — note offset  (center 4 = neutral, ±3 steps)
+//    seq 2  — octave shift (center 4 = neutral, ±3 oct)
+//    seq 3  — note length  (1=long … 7=short)
+//    seq 4  — velocity     (1=loud … 7=soft)
+//
+//  Each seq has its own playhead, division, and loop length.
+//  When seq 0 fires, current values of seqs 1–4 are sampled:
+//    nn   = poff + (7-s0) + (4-s1) + (4-s2)*7
+//    midi = diatonicScale[nn]
+//    len  = noteLengths[s3] * seq0.div  (in ticks)
+//    vel  = (7-s4)*21 + 1
+// ══════════════════════════════════════════════════════════
+
+const NN  = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const DI  = [2,2,1,2,2,2,1];          // diatonic step pattern (Ionian base)
+const NL  = [16,12,8,4,3,2,1];        // note lengths (ticks) for values 1–7
+
+// Row metadata
+const RDEFS = [
+  { name:'NOTE',   zero:true  },
+  { name:'OFFSET', zero:false },
+  { name:'OCTAVE', zero:false },
+  { name:'LENGTH', zero:false },
+  { name:'VEL',    zero:false },
+];
+
+// ── initial sequence data ──────────────────────────────────
+// Deliberately varied loop lengths create long non-repeating patterns:
+//   seq0: 16 steps  seq1: 7 steps  seq2: 11 steps  seq3: 9 steps  seq4: 6 steps
+// And varied divisions:
+//   seq0: ÷4  seq1: ÷6  seq2: ÷8  seq3: ÷4  seq4: ÷3
+let SD = [
+  { n:[3,0,5,0,4,0,6,5,3,0,4,0,2,0,5,0], div:4, ss:0, se:15 },
+  { n:[4,4,5,4,3,4,4],                   div:6, ss:0, se:6  },
+  { n:[4,4,4,4,4,4,4,4,4,4,3,3],         div:8, ss:0, se:10 },
+  { n:[2,2,3,4,3,5,4,2,3],               div:4, ss:0, se:8  },
+  { n:[2,3,4,5,4,3],                     div:3, ss:0, se:5  },
+];
+
+// Runtime state per sequence
+let SS = SD.map(d => ({ pos: d.ss, tick: d.div, now: 0 }));
+
+// Scale + global offset params
+let proot = 0, poct = 4, pmode = 0, poff = 0;
+let noteTable = {};
+
+function buildNoteTable() {
+  noteTable = {};
+  noteTable[0] = (poct + 1) * 12 + proot;
+  for (let i = 1; i <= 30; i++)
+    noteTable[i] = noteTable[i-1] + DI[(i + pmode - 1) % 7];
+  // Going down: subtract intervals (gives intuitive lower-pitch behavior)
+  for (let i = -1; i >= -25; i--)
+    noteTable[i] = noteTable[i+1] - DI[(((-i) - 1 + pmode) % 7 + 7) % 7];
+}
+buildNoteTable();
+
+function midiToFreq(m) { return 440 * Math.pow(2, (m - 69) / 12); }
+function midiToName(m) { return NN[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); }
+
+// ── audio (sawtooth + low-pass filter) ────────────────────
+let audioCtx = null, audioEnabled = false;
+
+function initAudio() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+}
+
+function synth(midi, vel, lenTicks) {
+  if (!audioEnabled || !audioCtx) return;
+  const freq = midiToFreq(midi);
+  const vol  = (vel / 127) * 0.24;
+  const dur  = lenTicks * tickMs() / 1000;
+
+  const osc  = audioCtx.createOscillator();
+  const filt = audioCtx.createBiquadFilter();
+  const env  = audioCtx.createGain();
+  osc.connect(filt); filt.connect(env); env.connect(audioCtx.destination);
+
+  osc.type = 'sawtooth';
+  osc.frequency.value = freq;
+  filt.type = 'lowpass';
+  filt.frequency.value = 400 + (vel / 127) * 2800;
+  filt.Q.value = 2.8;
+
+  const t = audioCtx.currentTime;
+  env.gain.setValueAtTime(0, t);
+  env.gain.linearRampToValueAtTime(vol, t + 0.007);
+  env.gain.setValueAtTime(vol * 0.55, t + 0.06);
+  env.gain.exponentialRampToValueAtTime(0.0001, t + Math.min(dur, 2.4));
+  osc.start(t);
+  osc.stop(t + Math.min(dur, 2.4) + 0.02);
+}
+
+// ── engine ─────────────────────────────────────────────────
+let bpm = 100, running = true, tickTimer = null;
+
+function tickMs() { return 60000 / (bpm * 16); }
+
+function tick() {
+  // Advance all sequences
+  for (let i = 0; i < 5; i++) {
+    const d = SD[i], s = SS[i];
+    if (--s.tick < 1) {
+      s.tick = d.div;
+      s.pos  = (s.pos >= d.se) ? d.ss : s.pos + 1;
+      s.now  = d.n[s.pos];
+    }
+  }
+
+  // Fire note if seq 0 stepped onto a non-zero value
+  if (SS[0].now > 0) {
+    fireNote();
+    SS[0].now = 0; // consumed — only fires once per step
+  }
+
+  render();
+}
+
+function fireNote() {
+  // Sample current values; fall back to position-read on init (now=0)
+  const s0 = SS[0].now;
+  const s1 = SS[1].now || SD[1].n[SS[1].pos];
+  const s2 = SS[2].now || SD[2].n[SS[2].pos];
+  const s3 = SS[3].now || SD[3].n[SS[3].pos];
+  const s4 = SS[4].now || SD[4].n[SS[4].pos];
+
+  // Core modulation formula (faithful to wake.lua note_add)
+  const nn   = poff + (7 - s0) + (4 - s1) + (4 - s2) * 7;
+  const midi = noteTable[nn];
+  if (midi == null || midi < 1 || midi > 127) return;
+
+  const lenTicks = NL[Math.max(0, Math.min(6, s3 - 1))] * SD[0].div;
+  const vel      = Math.max(1, (7 - s4) * 21 + 1);
+  const name     = midiToName(midi);
+
+  synth(midi, vel, lenTicks);
+
+  // ── update formula display ──────────────────
+  set('f1', s0); set('f2', s1); set('f3', s2);
+  set('fnn', nn); set('fnote', name);
+  set('flen', lenTicks); set('fvel', vel);
+
+  // ── note display ────────────────────────────
+  const nb = get('nbig');
+  nb.textContent = name;
+  nb.style.textShadow = '0 0 36px var(--c0), 0 0 70px rgba(255,170,68,.25)';
+  get('nsub').innerHTML = `vel&thinsp;${vel}&emsp;len&thinsp;${lenTicks}t`;
+  setTimeout(() => { nb.style.textShadow = '0 0 20px rgba(255,170,68,.4)'; }, 130);
+
+  // ── flash triggered cells ───────────────────
+  for (let i = 0; i < 5; i++) {
+    const el = document.getElementById(`c${i}-${SS[i].pos}`);
+    if (!el) continue;
+    const h = document.createElement('div');
+    h.className = 'step-hit';
+    el.appendChild(h);
+    setTimeout(() => { if (el.contains(h)) el.removeChild(h); }, 300);
+  }
+
+  // ── history ─────────────────────────────────
+  histPush(name, vel);
+}
+
+// ── render ─────────────────────────────────────────────────
+function render() {
+  for (let row = 0; row < 5; row++) {
+    const d = SD[row], s = SS[row];
+    for (let col = 0; col < 16; col++) {
+      const el = document.getElementById(`c${row}-${col}`);
+      if (!el) continue;
+      const v = d.n[col];
+      el.classList.toggle('ph',  col === s.pos);
+      el.classList.toggle('dim', col < d.ss || col > d.se);
+      const fill = el.querySelector('.step-fill');
+      if (fill) fill.style.height = v > 0 ? (v / 7 * 100) + '%' : '0';
+    }
+
+    // Label current-value readout
+    const rv = document.getElementById(`rv${row}`);
+    if (!rv) continue;
+    const v = d.n[s.pos];
+    switch (row) {
+      case 0: {
+        const midi = v > 0 ? noteTable[poff + (7 - v)] : null;
+        rv.textContent = midi != null ? NN[((midi % 12) + 12) % 12] : '—';
+        break;
+      }
+      case 1: { const o = 4-v; rv.textContent = (o >= 0 ? '+' : '') + o; break; }
+      case 2: { const o = 4-v; rv.textContent = (o >= 0 ? '+' : '') + o + '\u202Foct'; break; }
+      case 3: rv.textContent = v > 0 ? NL[Math.max(0,v-1)] + 't' : '—'; break;
+      case 4: rv.textContent = (7-v)*21+1; break;
+    }
+  }
+}
+
+// ── history panel ──────────────────────────────────────────
+let histData = [];
+function histPush(name, vel) {
+  histData.unshift({ name, vel });
+  if (histData.length > 7) histData.pop();
+  const hc = get('hist');
+  hc.innerHTML = '';
+  histData.forEach((it, i) => {
+    const el = document.createElement('div');
+    el.className = 'hitem';
+    el.style.opacity = 1 - i * 0.11;
+    const w = Math.round(it.vel / 127 * 72);
+    el.innerHTML =
+      `<span class="hname" style="color:${i===0?'var(--c0)':'var(--t2)'}">${it.name}</span>` +
+      `<div class="hbar" style="width:${w}px;opacity:${(1-i*0.1).toFixed(2)}"></div>`;
+    hc.appendChild(el);
+  });
+}
+
+// ── build UI ───────────────────────────────────────────────
+function get(id) { return document.getElementById(id); }
+function set(id, v) { const el = get(id); if (el) el.textContent = v; }
+
+// Single shared drag state
+let drag = null;
+document.addEventListener('mousemove', e => {
+  if (!drag) return;
+  const { row, col, startY, startV } = drag;
+  const dy  = startY - e.clientY;
+  const min = RDEFS[row].zero ? 0 : 1;
+  SD[row].n[col] = Math.max(min, Math.min(7, startV + Math.round(dy / 7)));
+  render();
+});
+document.addEventListener('mouseup', () => { drag = null; });
+
+function buildUI() {
+  const cont = get('seqCont');
+  cont.innerHTML = '';
+
+  for (let row = 0; row < 5; row++) {
+    const def = RDEFS[row], d = SD[row];
+    const rowEl = document.createElement('div');
+    rowEl.className = `srow r${row}`;
+
+    // Label
+    const lbl = document.createElement('div');
+    lbl.className = 'slabel';
+    lbl.innerHTML = `<span class="rn">${def.name}</span><span class="rv" id="rv${row}">—</span>`;
+    rowEl.appendChild(lbl);
+
+    // Steps
+    const stepsEl = document.createElement('div');
+    stepsEl.className = 'steps';
+    for (let col = 0; col < 16; col++) {
+      const cell = document.createElement('div');
+      cell.className = 'step';
+      cell.id = `c${row}-${col}`;
+      cell.innerHTML = '<div class="step-fill"></div>';
+
+      // Click handler: row 0 toggles on/off, all rows start drag
+      cell.addEventListener('mousedown', e => {
+        e.preventDefault();
+        const startV = SD[row].n[col];
+        drag = { row, col, startY: e.clientY, startV };
+        // Seq 0: simple click toggles gate; drag adjusts degree
+        if (row === 0 && Math.abs(e.clientY - e.clientY) < 2) {
+          SD[row].n[col] = SD[row].n[col] > 0 ? 0 : 4;
+          drag.startV = SD[row].n[col];
+          render();
+        }
+      });
+
+      stepsEl.appendChild(cell);
+    }
+    rowEl.appendChild(stepsEl);
+
+    // Settings (div + loop length)
+    const sett = document.createElement('div');
+    sett.className = 'rsett';
+
+    const divRow = document.createElement('div');
+    divRow.className = 'rc';
+    const divLabel = document.createElement('label');
+    divLabel.textContent = 'DIV';
+    const divSel = document.createElement('select');
+    [1,2,3,4,6,8,12,24].forEach(v => {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = '÷' + v;
+      if (v === d.div) o.selected = true;
+      divSel.appendChild(o);
+    });
+    divSel.addEventListener('change', () => { SD[row].div = parseInt(divSel.value); });
+    divRow.appendChild(divLabel); divRow.appendChild(divSel);
+    sett.appendChild(divRow);
+
+    const lenRow = document.createElement('div');
+    lenRow.className = 'rc';
+    const lenLabel = document.createElement('label');
+    lenLabel.textContent = 'LEN';
+    const lenIn = document.createElement('input');
+    lenIn.type = 'range'; lenIn.min = 1; lenIn.max = 16; lenIn.value = d.se + 1;
+    lenIn.addEventListener('input', () => { SD[row].se = parseInt(lenIn.value) - 1; render(); });
+    lenRow.appendChild(lenLabel); lenRow.appendChild(lenIn);
+    sett.appendChild(lenRow);
+
+    rowEl.appendChild(sett);
+    cont.appendChild(rowEl);
+  }
+}
+
+// ── click-toggle fix for seq 0 ─────────────────────────────
+// mousedown sets drag.startV AFTER the toggle, so small drags won't fight it
+// We handle seq 0 toggle directly in mousedown above.
+
+// ── clock ──────────────────────────────────────────────────
+function startClock() {
+  if (tickTimer) clearInterval(tickTimer);
+  tickTimer = setInterval(() => { if (running) tick(); }, tickMs());
+}
+
+function resetAll() {
+  SS.forEach((s, i) => { s.pos = SD[i].ss; s.tick = SD[i].div; s.now = 0; });
+}
+
+// ── controls ───────────────────────────────────────────────
+get('btnPlay').addEventListener('click', () => {
+  running = !running;
+  get('btnPlay').textContent = running ? '▶ play' : '⏸ pause';
+  get('btnPlay').classList.toggle('on', running);
+});
+
+get('btnReset').addEventListener('click', resetAll);
+
+get('slBpm').addEventListener('input', e => {
+  bpm = parseInt(e.target.value);
+  set('bpmN', bpm);
+  startClock();
+});
+
+get('btnAudio').addEventListener('click', () => {
+  audioEnabled = !audioEnabled;
+  if (audioEnabled) initAudio();
+  get('btnAudio').textContent = audioEnabled ? '◎ audio on' : '⊗ audio off';
+  get('btnAudio').classList.toggle('aon', audioEnabled);
+});
+
+get('selRoot').addEventListener('change', e => { proot = parseInt(e.target.value); buildNoteTable(); });
+get('selOct').addEventListener('change',  e => { poct  = parseInt(e.target.value); buildNoteTable(); });
+get('selMode').addEventListener('change', e => { pmode = parseInt(e.target.value); buildNoteTable(); });
+get('selOff').addEventListener('change',  e => { poff  = parseInt(e.target.value); });
+
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+  if (e.key === ' ') { e.preventDefault(); get('btnPlay').click(); }
+  if (e.key === 'r' || e.key === 'R') resetAll();
+});
+
+// ── init ───────────────────────────────────────────────────
+buildUI();
+render();
+startClock();
+</script>
+</body>
+</html>
