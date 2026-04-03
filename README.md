@@ -1,9 +1,6 @@
 # ratios
 
-A browser-based polymodulated sequencer inspired by **wake**, tehn's sequencer for the monome grid / norns platform. Built to explore the same modulation architecture in the browser, without any hardware.
-
-- Source instrument: [wake.lua](https://codeberg.org/tehn/iii-scripts/raw/branch/main/grid/wake.lua) by [tehn](https://nnnnnnnn.co)
-- Docs: [monome.org/docs/iii/library/wake/](https://monome.org/docs/iii/library/wake/)
+A browser-based polymodulated sequencer inspired by [wake.lua](https://codeberg.org/tehn/iii-scripts/raw/branch/main/grid/wake.lua) by [tehn](https://nnnnnnnn.co). See the [wake docs](https://monome.org/docs/iii/library/wake/) for the original instrument.
 
 ## What wake does
 
